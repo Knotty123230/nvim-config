@@ -1,0 +1,54 @@
+vim.g.lazyvim_python_lsp = "basedpyright"
+
+local path = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not vim.uv.fs_stat(path) then
+  local output = vim.fn.system({
+    "git", "clone", "--filter=blob:none", "--branch=stable",
+    "https://github.com/folke/lazy.nvim.git", path,
+  })
+  if vim.v.shell_error ~= 0 then error(output) end
+end
+vim.opt.rtp:prepend(path)
+require("lazy").setup({
+  spec = {
+    { "LazyVim/LazyVim", import = "lazyvim.plugins", opts = { colorscheme = "tokyonight-night" } },
+    { import = "lazyvim.plugins.extras.lang.java" },
+    { import = "lazyvim.plugins.extras.lang.python" },
+    { import = "lazyvim.plugins.extras.lang.go" },
+    { import = "lazyvim.plugins.extras.lang.typescript" },
+    { import = "lazyvim.plugins.extras.lang.json" },
+    { import = "lazyvim.plugins.extras.lang.yaml" },
+    {
+      "neovim/nvim-lspconfig",
+      opts = {
+        servers = {
+          basedpyright = {
+            before_init = function(_, config)
+              local python = require("config.python")(config.root_dir or vim.fn.getcwd())
+              if python then
+                config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+                  python = { pythonPath = python },
+                })
+              end
+            end,
+            settings = {
+              basedpyright = {
+                analysis = {
+                  typeCheckingMode = "basic",
+                  diagnosticMode = "openFilesOnly",
+                  autoImportCompletions = true,
+                  diagnosticSeverityOverrides = {
+                    reportUnusedImport = "none", -- Ruff F401
+                    reportUnusedVariable = "none", -- Ruff F841
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
+    { "folke/tokyonight.nvim", opts = { style = "night", transparent = false } },
+  },
+  install = { colorscheme = { "tokyonight", "habamax" } },
+})
